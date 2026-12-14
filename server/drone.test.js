@@ -61,3 +61,23 @@ test("drones retreat after their lifetime", () => {
   d.update({ now: 86000, matchStartedAt: 0, players, colliders: [] });
   assert.equal(d.states().length, 0);
 });
+
+test("drones keep clear of collider boxes", () => {
+  const box = { min: [-2, 0, -2], max: [2, 6, 2] };
+  const d = createDroneDirector({ random: () => 0.9 });
+  for (let t = 20000; t <= 50000; t += 100) {
+    const out = d.update({
+      now: t,
+      matchStartedAt: 0,
+      players,
+      colliders: [box],
+    });
+    for (const s of out.states) {
+      const p = s.pos;
+      const dx = Math.max(box.min[0] - p[0], 0, p[0] - box.max[0]);
+      const dy = Math.max(box.min[1] - p[1], 0, p[1] - box.max[1]);
+      const dz = Math.max(box.min[2] - p[2], 0, p[2] - box.max[2]);
+      assert.ok(Math.hypot(dx, dy, dz) >= 0.85, `drone ${p} too close to box`);
+    }
+  }
+});

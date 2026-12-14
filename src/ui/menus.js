@@ -1,5 +1,12 @@
 // DOM menus, persisted settings and controls panels.
 import { PLAYER_DIMENSIONS, QUALITY_PRESETS } from "../core/config.js";
+import {
+  t as tr,
+  getLang,
+  setLang,
+  onLangChange,
+  applyI18n,
+} from "../core/i18n.js";
 
 var SETTINGS_KEY = "saltline.settings.v1";
 
@@ -48,7 +55,7 @@ var KEYBOARD_CONTROLS_HTML = `
     <div><dt>Cut relay</dt><dd>Hold <kbd>E</kbd></dd></div>
     <div><dt>Jump</dt><dd><kbd>Space</kbd></dd></div>
     <div><dt>Sprint</dt><dd><kbd>Shift</kbd></dd></div>
-    <div><dt>Crouch</dt><dd><kbd>C</kbd> or <kbd>Ctrl</kbd></dd></div>
+    <div><dt>Crouch</dt><dd><kbd>C</kbd></dd></div>
     <div><dt>Melee</dt><dd><kbd>F</kbd></dd></div>
     <div><dt>Pause</dt><dd><kbd>Esc</kbd> or <kbd>P</kbd></dd></div>
   </dl>`;
@@ -77,84 +84,88 @@ function createMenus(context, e) {
 
     <section class="m-screen m-title" data-s="title" aria-label="Saltline">
       <div class="m-title-main">
-        <div class="m-eyebrow"><span class="m-tag">B4</span><span>Port Authority Breach Unit</span><span class="m-dim">Saltline Terminal \xB7 05:42</span></div>
+        <div class="m-eyebrow"><span class="m-tag">B4</span><span data-i18n="title.unit">Port Authority Breach Unit</span><span class="m-dim" data-i18n="title.location">Saltline Terminal \xB7 05:42</span></div>
         <h1 class="m-word">SALTLINE</h1>
-        <p class="m-premise">The port\u2019s security net has gone feral. Cut its three uplinks. Reach the boat.</p>
+        <p class="m-premise" data-i18n="title.premise">The port\u2019s security net has gone feral. Cut its three uplinks. Reach the boat.</p>
         <div class="m-actions">
-          <button class="btn primary" data-act="deploy">Deploy</button>
-          <button class="btn" data-act="multiplayer">Multiplayer</button>
-          <button class="btn" data-act="settings">Settings</button>
-          <button class="btn m-only-narrow" data-act="controls">Controls</button>
+          <button class="btn primary" data-act="deploy" data-i18n="menu.deploy">Deploy</button>
+          <button class="btn" data-act="multiplayer" data-i18n="menu.multiplayer">Multiplayer</button>
+          <button class="btn" data-act="settings" data-i18n="menu.settings">Settings</button>
+          <button class="btn m-only-narrow" data-act="controls" data-i18n="menu.controls">Controls</button>
+          <button class="btn" data-act="lang" data-i18n="menu.langSwitch">\u4e2d\u6587</button>
         </div>
-        <p class="m-note">Every surface, machine and sound is generated in your browser. Nothing is downloaded.</p>
+        <p class="m-note" data-i18n="title.note">Every surface, machine and sound is generated in your browser. Nothing is downloaded.</p>
       </div>
-      <aside class="m-legend" aria-label="Controls at a glance">
-        <div><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>LMB</kbd> Fire</span><span><kbd>RMB</kbd> Aim</span><span><kbd>R</kbd> Reload</span></div>
-        <div><span><kbd>E</kbd> Cut relay</span><span><kbd>Space</kbd> Jump</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>C</kbd> Crouch</span><span><kbd>Esc</kbd> Pause</span></div>
-        <div class="lg-touch"><em>Touch</em><span>Left thumb moves</span><span>Right thumb looks</span><span>Fire \xB7 Aim \xB7 Reload \xB7 Jump on screen</span></div>
+      <aside class="m-legend" data-i18n-aria-label="legend.aria" aria-label="Controls at a glance">
+        <div><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span data-i18n="legend.move">Move</span></span><span><kbd data-i18n="legend.mouse">Mouse</kbd> <span data-i18n="legend.look">Look</span></span><span><kbd data-i18n="legend.lmb">LMB</kbd> <span data-i18n="legend.fire">Fire</span></span><span><kbd data-i18n="legend.rmb">RMB</kbd> <span data-i18n="legend.aim">Aim</span></span><span><kbd>R</kbd> <span data-i18n="legend.reload">Reload</span></span></div>
+        <div><span><kbd>E</kbd> <span data-i18n="legend.cut">Cut relay</span></span><span><kbd>Space</kbd> <span data-i18n="legend.jump">Jump</span></span><span><kbd>Shift</kbd> <span data-i18n="legend.sprint">Sprint</span></span><span><kbd>C</kbd> <span data-i18n="legend.crouch">Crouch</span></span><span><kbd>Esc</kbd> <span data-i18n="legend.pause">Pause</span></span></div>
+        <div class="lg-touch"><em data-i18n="legend.touch">Touch</em><span data-i18n="legend.touchMove">Left thumb moves</span><span data-i18n="legend.touchLook">Right thumb looks</span><span data-i18n="legend.touchButtons">Fire \xB7 Aim \xB7 Reload \xB7 Jump on screen</span></div>
       </aside>
     </section>
 
-    <section class="m-screen m-card" data-s="paused" aria-label="Paused">
-      <div class="m-k">Operation on hold</div>
-      <h2 class="m-h">Paused</h2>
+    <section class="m-screen m-card" data-s="paused" data-i18n-aria-label="paused.title" aria-label="Paused">
+      <div class="m-k" data-i18n="paused.kicker">Operation on hold</div>
+      <h2 class="m-h" data-i18n="paused.title">Paused</h2>
       <p class="m-line" data-f="lookmode"></p>
       <div class="m-actions col">
-        <button class="btn primary" data-act="resume">Resume</button>
-        <button class="btn" data-act="settings">Settings</button>
-        <button class="btn" data-act="controls">Controls</button>
-        <button class="btn" data-act="restart">Restart mission</button>
+        <button class="btn primary" data-act="resume" data-i18n="menu.resume">Resume</button>
+        <button class="btn" data-act="settings" data-i18n="menu.settings">Settings</button>
+        <button class="btn" data-act="controls" data-i18n="menu.controls">Controls</button>
+        <button class="btn" data-act="restart" data-i18n="menu.restart">Restart mission</button>
+        <button class="btn" data-act="quit" data-i18n="menu.quit">Quit to title</button>
       </div>
     </section>
 
-    <section class="m-screen m-card m-dead" data-s="dead" aria-label="Signal lost">
-      <div class="m-k">Breacher down</div>
-      <h2 class="m-h">Signal lost</h2>
-      <dl class="m-stats"><div><dt>Time survived</dt><dd data-f="dead-time">00:00</dd></div><div><dt>Relays cut</dt><dd data-f="dead-relays">0/3</dd></div></dl>
-      <div class="m-actions col"><button class="btn primary" data-act="retry">Retry</button></div>
+    <section class="m-screen m-card m-dead" data-s="dead" data-i18n-aria-label="dead.title" aria-label="Signal lost">
+      <div class="m-k" data-i18n="dead.kicker">Breacher down</div>
+      <h2 class="m-h" data-i18n="dead.title">Signal lost</h2>
+      <dl class="m-stats"><div><dt data-i18n="dead.timeLabel">Time survived</dt><dd data-f="dead-time">00:00</dd></div><div><dt data-i18n="dead.relaysLabel">Relays cut</dt><dd data-f="dead-relays">0/3</dd></div></dl>
+      <div class="m-actions col"><button class="btn primary" data-act="retry" data-i18n="menu.retry">Retry</button><button class="btn" data-act="quit" data-i18n="menu.quit">Quit to title</button></div>
     </section>
 
-    <section class="m-screen m-card m-debrief" data-s="complete" aria-label="Debrief">
-      <div class="m-k">Berth 4 \xB7 Debrief</div>
-      <h2 class="m-h">Saltline is dark</h2>
-      <div class="m-rating"><span>Rating</span><b data-f="rating">Clean</b></div>
+    <section class="m-screen m-card m-debrief" data-s="complete" data-i18n-aria-label="complete.title" aria-label="Debrief">
+      <div class="m-k" data-i18n="complete.kicker">Berth 4 \xB7 Debrief</div>
+      <h2 class="m-h" data-i18n="complete.title">Saltline is dark</h2>
+      <div class="m-rating"><span data-i18n="complete.rating">Rating</span><b data-f="rating">Clean</b></div>
       <dl class="m-stats">
-        <div><dt>Time</dt><dd data-f="time">00:00</dd></div>
-        <div><dt>Accuracy</dt><dd data-f="acc">0%</dd></div>
-        <div><dt>Machines destroyed</dt><dd data-f="kills">0</dd></div>
-        <div><dt>Retries</dt><dd data-f="retries">0</dd></div>
+        <div><dt data-i18n="complete.time">Time</dt><dd data-f="time">00:00</dd></div>
+        <div><dt data-i18n="complete.acc">Accuracy</dt><dd data-f="acc">0%</dd></div>
+        <div><dt data-i18n="complete.kills">Machines destroyed</dt><dd data-f="kills">0</dd></div>
+        <div><dt data-i18n="complete.retries">Retries</dt><dd data-f="retries">0</dd></div>
       </dl>
-      <div class="m-actions col"><button class="btn primary" data-act="redeploy">Redeploy</button></div>
+      <div class="m-actions col"><button class="btn primary" data-act="redeploy" data-i18n="menu.redeploy">Redeploy</button><button class="btn" data-act="quit" data-i18n="menu.quit">Quit to title</button></div>
     </section>
 
-    <div class="panel" role="dialog" aria-modal="true" aria-label="Settings and controls" tabindex="-1" hidden>
+    <div class="panel" role="dialog" aria-modal="true" data-i18n-aria-label="panel.aria" aria-label="Settings and controls" tabindex="-1" hidden>
       <header class="panel-h">
         <div class="tabs" role="tablist">
-          <button class="tab" role="tab" data-tab="settings" aria-selected="true">Settings</button>
-          <button class="tab" role="tab" data-tab="controls" aria-selected="false">Controls</button>
+          <button class="tab" role="tab" data-tab="settings" aria-selected="true" data-i18n="panel.tabSettings">Settings</button>
+          <button class="tab" role="tab" data-tab="controls" aria-selected="false" data-i18n="panel.tabControls">Controls</button>
         </div>
-        <button class="btn small" data-act="close-panel">Close</button>
+        <button class="btn small" data-act="close-panel" data-i18n="common.close">Close</button>
       </header>
       <div class="panel-b" data-pane="settings">
-        <div class="row"><label id="l-q">Graphics quality</label>
-          <div class="seg" role="group" aria-labelledby="l-q">${QUALITY_NAMES.map((U) => `<button data-q="${U}" aria-pressed="false">${U}</button>`).join("")}</div></div>
-        <div class="row"><label for="s-sens">Mouse sensitivity</label><div class="slider"><input id="s-sens" type="range" min="0.2" max="3" step="0.05"><output data-o="sens"></output></div></div>
-        <div class="row"><label id="l-inv">Invert Y</label><button class="toggle" data-act="invert" aria-labelledby="l-inv" aria-pressed="false"><i></i><span>Off</span></button></div>
-        <div class="row"><label for="s-vol">Master volume</label><div class="slider"><input id="s-vol" type="range" min="0" max="100" step="1"><output data-o="vol"></output></div></div>
-        <div class="row"><label for="s-fov">Field of view</label><div class="slider"><input id="s-fov" type="range" min="60" max="95" step="1"><output data-o="fov"></output></div></div>
-        <div class="row" data-row="fs"><label id="l-fs">Display</label><button class="btn small" data-act="fullscreen" aria-labelledby="l-fs fs-t"><span id="fs-t">Enter fullscreen</span></button></div>
+        <div class="row"><label id="l-q" data-i18n="panel.quality">Graphics quality</label>
+          <div class="seg" role="group" aria-labelledby="l-q">${QUALITY_NAMES.map((U) => `<button data-q="${U}" aria-pressed="false">${tr(`quality.${U}`)}</button>`).join("")}</div></div>
+        <div class="row"><label for="s-sens" data-i18n="panel.sens">Mouse sensitivity</label><div class="slider"><input id="s-sens" type="range" min="0.2" max="3" step="0.05"><output data-o="sens"></output></div></div>
+        <div class="row"><label id="l-inv" data-i18n="panel.invert">Invert Y</label><button class="toggle" data-act="invert" aria-labelledby="l-inv" aria-pressed="false"><i></i><span>Off</span></button></div>
+        <div class="row"><label for="s-vol" data-i18n="panel.volume">Master volume</label><div class="slider"><input id="s-vol" type="range" min="0" max="100" step="1"><output data-o="vol"></output></div></div>
+        <div class="row"><label for="s-fov" data-i18n="panel.fov">Field of view</label><div class="slider"><input id="s-fov" type="range" min="60" max="95" step="1"><output data-o="fov"></output></div></div>
+        <div class="row"><label id="l-lang" data-i18n="panel.language">Language</label>
+          <div class="seg" role="group" aria-labelledby="l-lang"><button data-lang="en" aria-pressed="false">EN</button><button data-lang="zh" aria-pressed="false">\u4e2d\u6587</button></div></div>
+        <div class="row" data-row="fs"><label id="l-fs" data-i18n="panel.display">Display</label><button class="btn small" data-act="fullscreen" aria-labelledby="l-fs fs-t"><span id="fs-t">Enter fullscreen</span></button></div>
         <p class="panel-note" data-f="qnote"></p>
       </div>
       <div class="panel-b" data-pane="controls" hidden>
-        <h3>Keyboard \xB7 Mouse</h3>${KEYBOARD_CONTROLS_HTML}
-        <p class="panel-note">If the browser will not capture the mouse, hold a mouse button and drag to look (left also fires, right also aims). Arrow keys or <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> turn, <kbd>Enter</kbd> fires.</p>
-        <h3>Touch</h3>${TOUCH_CONTROLS_HTML}
-        <h3>Gamepad</h3>
-        <p class="panel-note">Sticks move and look \xB7 RT fire \xB7 LT aim \xB7 A jump \xB7 B crouch \xB7 X reload \xB7 Y cut relay \xB7 L3 sprint \xB7 Start pause.</p>
+        <h3 data-i18n="panel.kbHeading">Keyboard \xB7 Mouse</h3><div data-i18n-html="controls.kb">${KEYBOARD_CONTROLS_HTML}</div>
+        <p class="panel-note" data-i18n="panel.controlsNote">If the browser will not capture the mouse, hold a mouse button and drag to look (left also fires, right also aims). Arrow keys or <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> turn, <kbd>Enter</kbd> fires.</p>
+        <h3 data-i18n="panel.touchHeading">Touch</h3><div data-i18n-html="controls.touch">${TOUCH_CONTROLS_HTML}</div>
+        <h3 data-i18n="panel.gamepadHeading">Gamepad</h3>
+        <p class="panel-note" data-i18n="panel.gamepadNote">Sticks move and look \xB7 RT fire \xB7 LT aim \xB7 A jump \xB7 B crouch \xB7 X reload \xB7 Y cut relay \xB7 L3 sprint \xB7 Start pause.</p>
       </div>
     </div>
 
-    <div class="loc-card" aria-hidden="true"><i></i><b>Saltline Terminal \xB7 Berth 4 \xB7 05:42</b><span>Port Authority Breach Unit \u2014 one breacher, no backup</span></div>
+    <div class="loc-card" aria-hidden="true"><i></i><b data-i18n="loc.title">Saltline Terminal \xB7 Berth 4 \xB7 05:42</b><span data-i18n="loc.sub">Port Authority Breach Unit \u2014 one breacher, no backup</span></div>
   `),
     t.appendChild(s));
   let o = (U) => s.querySelector(U),
@@ -207,13 +218,22 @@ function createMenus(context, e) {
         }
     }
   }
+  function qualityLabel(name) {
+    if (!name) return tr("quality.default");
+    let label = tr("quality." + name);
+    return label === "quality." + name ? String(name) : label;
+  }
   function g() {
     let U =
       n.quality === "auto"
         ? context.quality && context.quality.name
         : n.quality;
-    for (let D of r(".seg button"))
+    for (let D of r("[data-q]")) {
       D.setAttribute("aria-pressed", String(D.dataset.q === U));
+      D.textContent = qualityLabel(D.dataset.q);
+    }
+    for (let D of r("[data-lang]"))
+      D.setAttribute("aria-pressed", String(D.dataset.lang === getLang()));
     ((u.value = n.sens),
       (h.value = Math.round(n.volume * 100)),
       (f.value = n.fov),
@@ -222,11 +242,13 @@ function createMenus(context, e) {
       (o('[data-o="fov"]').textContent = Math.round(n.fov) + "\xB0"));
     let T = o('[data-act="invert"]');
     (T.setAttribute("aria-pressed", String(n.invertY)),
-      (T.querySelector("span").textContent = n.invertY ? "On" : "Off"),
+      (T.querySelector("span").textContent = n.invertY
+        ? tr("common.on")
+        : tr("common.off")),
       (c("qnote").textContent =
         n.quality === "auto"
-          ? `Quality was picked for this device (${U || "default"}). Lower it if the frame rate struggles.`
-          : "Quality changes apply at once; shadows and reflections may take a moment to rebuild."));
+          ? tr("panel.qnoteAuto", { q: qualityLabel(U) })
+          : tr("panel.qnoteManual")));
   }
   (u.addEventListener("input", () => {
     ((n.sens = +u.value), v("sens"), g(), saveSettings(n));
@@ -248,7 +270,7 @@ function createMenus(context, e) {
     document.webkitFullscreenEnabled !== !1) ||
     (x.hidden = !0);
   function _() {
-    y.textContent = "Fullscreen is not available here";
+    y.textContent = tr("panel.fullscreenUnavailable");
   }
   function M() {
     try {
@@ -265,10 +287,15 @@ function createMenus(context, e) {
     }
   }
   let E = () => {
-    y.textContent = b() ? "Exit fullscreen" : "Enter fullscreen";
+    y.textContent = b()
+      ? tr("panel.fullscreenOn")
+      : tr("panel.fullscreenOff");
   };
   (document.addEventListener("fullscreenchange", E),
     document.addEventListener("webkitfullscreenchange", E));
+  function refreshLabels() {
+    (applyI18n(s), E(), g());
+  }
   function w(U) {
     ((d = document.activeElement),
       (a.hidden = !1),
@@ -309,6 +336,10 @@ function createMenus(context, e) {
       ((n.quality = T.dataset.q), v("quality"), g(), saveSettings(n));
       return;
     }
+    if (T.dataset.lang) {
+      setLang(T.dataset.lang);
+      return;
+    }
     if (T.dataset.tab) {
       z(T.dataset.tab);
       return;
@@ -324,7 +355,9 @@ function createMenus(context, e) {
             ? ((n.invertY = !n.invertY), v("invertY"), g(), saveSettings(n))
             : D === "fullscreen"
               ? M()
-              : D && e[D] && e[D](U);
+              : D === "lang"
+                ? setLang(getLang() === "zh" ? "en" : "zh")
+                : D && e[D] && e[D](U);
   }),
     s.addEventListener("mouseover", (U) => {
       let T = U.target.closest("button");
@@ -392,17 +425,29 @@ function createMenus(context, e) {
         ((c("dead-time").textContent = O(U)),
           (c("dead-relays").textContent = `${T}/${D}`));
       },
-      setDebrief({ time: U, accuracy: T, kills: D, retries: C, rating: G }) {
-        ((c("time").textContent = O(U)),
-          (c("acc").textContent =
-            T == null ? "\u2014" : Math.round(T * 100) + "%"),
-          (c("kills").textContent = String(D)),
-          (c("retries").textContent = String(C)),
-          (c("rating").textContent = G));
+      setDebrief(data) {
+        (lastDebrief = data, renderDebrief());
       },
       applySettings: v,
     };
-  return (g(), q);
+  let lastDebrief = null;
+  function renderDebrief() {
+    if (!lastDebrief) return;
+    let { time: U, accuracy: T, kills: D, retries: C, rating: G } = lastDebrief;
+    ((c("time").textContent = O(U)),
+      (c("acc").textContent =
+        T == null ? "\u2014" : Math.round(T * 100) + "%"),
+      (c("kills").textContent = String(D)),
+      (c("retries").textContent = String(C)));
+    let ratingKey = "rating." + G,
+      ratingText = tr(ratingKey);
+    c("rating").textContent =
+      ratingText === ratingKey ? String(G || "") : ratingText;
+  }
+  onLangChange(() => {
+    (refreshLabels(), renderDebrief());
+  });
+  return (refreshLabels(), q);
 }
 
 export {

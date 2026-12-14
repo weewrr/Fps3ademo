@@ -1,6 +1,7 @@
 // Mission progression, relay objectives, waves, extraction and game states.
 import { Vector3 } from "../vendor/three-r180.js";
 import { clamp, damp, saturate, smoothstep } from "../core/math.js";
+import { t as tr, onLangChange } from "../core/i18n.js";
 import { createMenus } from "../ui/menus.js";
 
 var GAME_FLOW = {
@@ -38,28 +39,15 @@ var GAME_FLOW = {
 };
 
 var jC = [
-  "NORTH",
-  "NORTH-EAST",
-  "EAST",
-  "SOUTH-EAST",
-  "SOUTH",
-  "SOUTH-WEST",
-  "WEST",
-  "NORTH-WEST",
+  "dir.n",
+  "dir.ne",
+  "dir.e",
+  "dir.se",
+  "dir.s",
+  "dir.sw",
+  "dir.w",
+  "dir.nw",
 ];
-
-var _l = {
-  intro:
-    "Breacher, this is Control. The Harbormaster holds the berth. Cut its three uplinks \u2014 yard, shed, quay.",
-  contact: "It has seen you. Gulls fly, Hounds walk. Put them down.",
-  cut: [
-    "One relay dark. It felt that \u2014 machines inbound.",
-    "Two dark. It is throwing everything it has left at you.",
-  ],
-  all: "All three dark. The boat is holding at the quay ladder, south end. Run.",
-  low: "You are hit hard. Get behind steel and breathe.",
-  done: "Breacher is aboard. Saltline is dark. Good work.",
-};
 
 function createGameFlow(context) {
   let e = (context.render && context.render.post) || {},
@@ -109,6 +97,9 @@ function createGameFlow(context) {
           U({
             quick: !0,
           }));
+      },
+      quit() {
+        quitToTitle();
       },
     });
   l.applySettings();
@@ -247,7 +238,7 @@ function createGameFlow(context) {
         smoothstep(V - 1.6, V, E.t),
       )));
   }
-  function H() {
+  function H(skipPatrols) {
     (a(context.enemies, "clear"),
       a(context.fx, "clear"),
       a(context.combat, "reset"),
@@ -287,7 +278,7 @@ function createGameFlow(context) {
       (e.flash = 0),
       q(),
       o.setRelays && o.setRelays(0, c.relays.length),
-      ie());
+      skipPatrols || ie());
   }
   function O(P, V) {
     try {
@@ -304,7 +295,7 @@ function createGameFlow(context) {
       .map((V) => ({
         id: V.id,
         short: V.short,
-        label: V.o.label || "Relay " + V.short,
+        label: V.o.label || tr("marker.relay", { id: V.short }),
         pos: V.o.pos,
         kind: "relay",
       }));
@@ -313,7 +304,7 @@ function createGameFlow(context) {
       P.push({
         id: "extract",
         short: "EX",
-        label: "Boat",
+        label: tr("marker.boat"),
         pos: s.extraction.pos,
         kind: "extract",
       }),
@@ -352,13 +343,13 @@ function createGameFlow(context) {
       C(!0));
   }
   function D() {
-    if (c.allCut) return "Get to the boat";
+    if (c.allCut) return tr("objective.boat");
     let P = c.relays.length - c.cut;
     return c.cut === 0
-      ? "Cut the three uplink relays"
+      ? tr("objective.cut3")
       : P === 1
-        ? "Cut the last relay"
-        : `Cut the remaining ${P} relays`;
+        ? tr("objective.cutLast")
+        : tr("objective.remaining", { n: P });
   }
   function C(P) {
     let V = r.describeMode ? r.describeMode() : "";
@@ -402,7 +393,7 @@ function createGameFlow(context) {
           ? r.describeMode()
           : r.touch
             ? ""
-            : "Resume recaptures the mouse.",
+            : tr("paused.lookResume"),
       ),
       o.show(!1),
       l.show("paused"),
@@ -419,6 +410,33 @@ function createGameFlow(context) {
       r.requestLock(),
       M("playing"),
       setTimeout(() => C(!0), 700));
+  }
+  function quitToTitle() {
+    _.state !== "title" &&
+      (r.setGameplay && r.setGameplay(!1),
+      r.exitLock(),
+      l.show("none"),
+      l.locationCard(!1),
+      l.closePanel && l.closePanel(),
+      a(context.audio, "setPaused", !1),
+      a(context.audio, "setIntensity", 0.15),
+      o.setPrompt && o.setPrompt(null),
+      o.clearRadio && o.clearRadio(),
+      o.show(!1),
+      a(context.weapon, "setVisible", !1),
+      H(!0),
+      o.setMarkers && o.setMarkers([]),
+      o.show(!1),
+      (n.enabled = !1),
+      (g = !1),
+      (d = 0),
+      (x = ""),
+      (y = 0.8),
+      (e.saturation = t),
+      (e.flash = 0),
+      (E.t = 0),
+      M("title"),
+      l.show("title"));
   }
   function N(P) {
     let V = P === "gull" ? "air" : "ground",
@@ -521,7 +539,13 @@ function createGameFlow(context) {
     }),
       (c.waveHot = 30));
     let J = ((Math.atan2(L, -Z) * 180) / Math.PI + 360) % 360;
-    o.warn && o.warn("Contact \u2014 " + jC[Math.round(J / 45) % 8], 3.4);
+    o.warn &&
+      o.warn(
+        tr("flow.contactWarn", {
+          dir: tr(jC[Math.round(J / 45) % 8]),
+        }),
+        3.4,
+      );
   }
   function X(P) {
     let V = ne();
@@ -593,13 +617,14 @@ function createGameFlow(context) {
     ((c.alertT = 10),
       _.state === "playing" &&
         !c.contactSaid &&
-        ((c.contactSaid = !0), o.radio && o.radio(_l.contact, 3.2)));
+        ((c.contactSaid = !0),
+        o.radio && o.radio(tr("radio.contact"), 3.2)));
   }),
     context.events.on("player:hit", () => {
       c.alertT = Math.max(c.alertT, 8);
     }),
     context.events.on("player:rescued", () => {
-      _.state === "playing" && o.message("Hauled out of the water", 2.5);
+      _.state === "playing" && o.message(tr("flow.rescued"), 2.5);
     }));
   function $() {
     let P = null,
@@ -641,7 +666,7 @@ function createGameFlow(context) {
                 t: 0,
               }))));
     V && !V.cut
-      ? o.setPrompt && o.setPrompt("Cut relay " + V.short, saturate(V.t))
+      ? o.setPrompt && o.setPrompt(tr("hud.cutRelay", { id: V.short }), saturate(V.t))
       : o.setPrompt && o.setPrompt(null);
     let Y = s.extraction;
     if (Y && Y.pos) {
@@ -654,7 +679,7 @@ function createGameFlow(context) {
           c.extractHint <= 0 &&
           ((c.extractHint = 8),
           o.message(
-            "Relays still live \u2014 the boat will not wait under fire",
+            tr("flow.relaysLive"),
             3.5,
           )),
         (c.extractHint = Math.max(0, c.extractHint - P)));
@@ -677,9 +702,9 @@ function createGameFlow(context) {
           (c.pursuitLeft = GAME_FLOW.pursuitExtra),
           (c.pursuitT = 12),
           context.events.emit("objective:all", {}),
-          o.radio && o.radio(_l.all, 4.5))
+          o.radio && o.radio(tr("radio.all"), 4.5))
         : o.radio &&
-          o.radio(_l.cut[Math.min(c.cut - 1, _l.cut.length - 1)], 3.6),
+          o.radio(tr(c.cut === 1 ? "radio.cut1" : "radio.cut2"), 3.6),
       o.setObjective(D()),
       q());
   }
@@ -706,7 +731,7 @@ function createGameFlow(context) {
       o.show(!1),
       context.events.emit("extraction:reached", {}),
       o.clearRadio && o.clearRadio(),
-      o.radio && o.radio(_l.done, 2.2));
+      o.radio && o.radio(tr("radio.done"), 2.2));
     let P = (context.combat && context.combat.stats) || {
         shots: 0,
         hits: 0,
@@ -717,7 +742,14 @@ function createGameFlow(context) {
         (c.time < 270 ? 2 : c.time < 400 ? 1 : 0) +
         (V >= 0.5 ? 2 : V >= 0.3 ? 1 : 0) +
         (c.retries === 0 ? 1 : 0),
-      L = ["Messy", "Loud", "Steady", "Clean", "Sharp", "Surgical"][Y];
+      L = [
+        "messy",
+        "loud",
+        "steady",
+        "clean",
+        "sharp",
+        "surgical",
+      ][Y];
     (l.setDebrief({
       time: c.time,
       accuracy: V,
@@ -735,7 +767,9 @@ function createGameFlow(context) {
         return (
           (e.fade = 1 - smoothstep(0.25, Math.min(h, 2.6), u)),
           !f && u > 0.5 && ((f = !0), l.locationCard(!0)),
-          !p && u > 1.3 && ((p = !0), o.radio && o.radio(_l.intro, 4.2)),
+          !p &&
+            u > 1.3 &&
+            ((p = !0), o.radio && o.radio(tr("radio.intro"), 4.2)),
           u > h - 0.6 &&
             !o.root?.classList.contains("on") &&
             (o.show(!0), o.setObjective(D())),
@@ -779,7 +813,7 @@ function createGameFlow(context) {
           !c.lowSaid &&
             n.alive &&
             n.health < 30 &&
-            ((c.lowSaid = !0), o.radio && o.radio(_l.low, 3)),
+            ((c.lowSaid = !0), o.radio && o.radio(tr("radio.low"), 3)),
           !0
         );
       }
@@ -809,6 +843,21 @@ function createGameFlow(context) {
     }
     return !1;
   }
+  onLangChange(() => {
+    if (_.state === "title") return;
+    if (_.state === "playing" || _.state === "paused") {
+      (o.setObjective && o.setObjective(D()), q());
+      _.state === "playing" && C(!1);
+    }
+    if (_.state === "paused")
+      l.setLookMode(
+        r.mode === "drag"
+          ? r.describeMode()
+          : r.touch
+            ? ""
+            : tr("paused.lookResume"),
+      );
+  });
   return (
     w(),
     (n.enabled = !1),

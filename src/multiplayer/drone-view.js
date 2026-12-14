@@ -10,6 +10,49 @@ import { createDroneModel, pm } from "../enemies/models.js";
 import { DRONE_RADIUS } from "../shared/protocol.js";
 import { raySphere } from "../shared/ray.js";
 
+const DRONE_CLEARANCE = 0.55;
+
+function pushOutOfBoxes(pos, boxes, radius) {
+  if (!boxes || !boxes.length) return;
+  for (let pass = 0; pass < 2; pass++) {
+    let touched = false;
+    for (const box of boxes) {
+      if (!box || box.bulletOnly || box.playerOnly) continue;
+      const cx = Math.max(box.min.x, Math.min(box.max.x, pos.x));
+      const cy = Math.max(box.min.y, Math.min(box.max.y, pos.y));
+      const cz = Math.max(box.min.z, Math.min(box.max.z, pos.z));
+      const dx = pos.x - cx;
+      const dy = pos.y - cy;
+      const dz = pos.z - cz;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 >= radius * radius) continue;
+      touched = true;
+      if (d2 > 1e-10) {
+        const d = Math.sqrt(d2);
+        const push = radius - d;
+        pos.x += (dx / d) * push;
+        pos.y += (dy / d) * push;
+        pos.z += (dz / d) * push;
+      } else {
+        const nx = pos.x - box.min.x;
+        const px = box.max.x - pos.x;
+        const ny = pos.y - box.min.y;
+        const py = box.max.y - pos.y;
+        const nz = pos.z - box.min.z;
+        const pz = box.max.z - pos.z;
+        const m = Math.min(nx, px, ny, py, nz, pz);
+        if (m === ny) pos.y = box.min.y - radius;
+        else if (m === py) pos.y = box.max.y + radius;
+        else if (m === nx) pos.x = box.min.x - radius;
+        else if (m === px) pos.x = box.max.x + radius;
+        else if (m === nz) pos.z = box.min.z - radius;
+        else pos.z = box.max.z + radius;
+      }
+    }
+    if (!touched) break;
+  }
+}
+
 function buildDrone(context) {
   const mats = {
     shell: context.mats.get("armor_white", {
@@ -112,9 +155,11 @@ export function createDroneViews(context, { getPlayerPos } = {}) {
   }
 
   function update(dt) {
+    const boxes = context.physics && context.physics.boxes;
     for (const state of states.values()) {
       state.time += dt;
       state.renderPos.lerp(state.target, Math.min(1, dt * 9));
+      pushOutOfBoxes(state.renderPos, boxes, DRONE_CLEARANCE);
       const bob = Math.sin(state.time * 2.1 + state.id) * 0.08;
       state.group.position.set(
         state.renderPos.x,

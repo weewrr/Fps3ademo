@@ -1,5 +1,6 @@
 // DOM HUD, objective markers, damage feedback and radio subtitles.
 import { Vector3 } from "../vendor/three-r180.js";
+import { t as tr, applyI18n } from "../core/i18n.js";
 
 var tx = 4;
 
@@ -52,7 +53,7 @@ function createHUD(context) {
   let c = createElement(
       "div",
       "h-obj",
-      '<div class="h-k">Objective</div><div class="h-obj-t"></div><div class="h-relays"><span>Relays</span><i></i><i></i><i></i><b>0/3</b></div>',
+      '<div class="h-k" data-i18n="hud.objective">Objective</div><div class="h-obj-t"></div><div class="h-relays"><span data-i18n="hud.relays">Relays</span><i></i><i></i><i></i><b>0/3</b></div>',
     ),
     u = c.querySelector(".h-obj-t"),
     h = c.querySelector(".h-relays"),
@@ -96,7 +97,7 @@ function createHUD(context) {
     S = createElement(
       "div",
       "h-health",
-      '<div class="h-k">Vitals</div><div class="h-hp-row"><b class="h-hp-n">100</b><div class="h-hp-bar">' +
+      '<div class="h-k" data-i18n="hud.vitals">Vitals</div><div class="h-hp-row"><b class="h-hp-n">100</b><div class="h-hp-bar">' +
         "<i></i>".repeat(10) +
         "</div></div>",
     ),
@@ -113,15 +114,17 @@ function createHUD(context) {
     D = O.querySelector(".h-wname"),
     C = O.querySelector(".h-cue"),
     G = createElement("div", "h-marks");
-  (t.append(G, n, c, d, y, v, x, m, E, w, S, O), e.appendChild(t));
+  (t.append(G, n, c, d, y, v, x, m, E, w, S, O),
+    applyI18n(t),
+    e.appendChild(t));
   let j = createElement(
     "div",
     "comms",
-    '<span class="comms-who">Control</span><span class="comms-t"></span>',
+    '<span class="comms-who" data-i18n="comms.who">Control</span><span class="comms-t"></span>',
   );
   (j.setAttribute("role", "status"), j.setAttribute("aria-live", "polite"));
   let N = j.querySelector(".comms-t");
-  e.appendChild(j);
+  (applyI18n(j), e.appendChild(j));
   let Q = !1,
     K = 420,
     ie = innerWidth,
@@ -187,13 +190,18 @@ function createHUD(context) {
           fe &&
           le === context.time.frame &&
           !fe.weak &&
-          ((fe.weak = !0), (fe.el.innerHTML += "<em>Weak point</em>")));
+          ((fe.weak = !0),
+          (fe.el.innerHTML += `<em>${tr("hud.weakPoint")}</em>`)));
     }),
     context.events.on("enemy:killed", (k) => {
       let ce = String(
         (k && (k.type || (k.enemy && k.enemy.type))) || "machine",
-      ).toUpperCase();
-      ((fe = I.feed(`<b>${ce}</b> destroyed`)), (le = context.time.frame));
+      );
+      let key = "enemy." + ce.toLowerCase(),
+        label = tr(key);
+      label = label === key ? ce.toUpperCase() : label;
+      ((fe = I.feed(`<b>${label}</b> ${tr("hud.destroyed")}`)),
+        (le = context.time.frame));
     }),
     context.events.on("player:hit", (k) => {
       if (!k || !k.fromPos) return;
@@ -289,7 +297,7 @@ function createHUD(context) {
         ((X.promptKey = _e),
         (_.textContent = _e),
         _.classList.toggle("wide", _e.length > 1));
-      let Te = `Hold ${_e} \u2014 ${k}`;
+      let Te = tr("hud.hold", { key: _e, label: k });
       Te !== X.promptText && ((X.promptText = Te), (M.textContent = Te));
       let Pe = Math.round(ce * 200) / 200;
       Pe !== X.promptT &&
@@ -487,15 +495,15 @@ function createHUD(context) {
     let Ie = dt <= Math.ceil(Ne * 0.27),
       Be =
         ve.state === "reloading"
-          ? "Reloading"
+          ? tr("hud.cue.reloading")
           : dt === 0
             ? xe > 0
               ? context.input.touch
-                ? "Reload"
-                : "R \u2014 Reload"
-              : "Empty"
+                ? tr("hud.cue.reload")
+                : tr("hud.cue.reloadKey")
+              : tr("hud.cue.empty")
             : Ie
-              ? "Low ammo"
+              ? tr("hud.cue.low")
               : "";
     (Be !== X.cue &&
       ((X.cue = Be),

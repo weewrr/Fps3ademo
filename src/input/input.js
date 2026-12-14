@@ -1,4 +1,5 @@
 // Original keyboard, pointer, touch and gamepad controls.
+import { t as tr } from "../core/i18n.js";
 
 var KEY_BINDINGS = {
   KeyW: "forward",
@@ -9,8 +10,6 @@ var KEY_BINDINGS = {
   ShiftLeft: "sprint",
   ShiftRight: "sprint",
   KeyC: "crouch",
-  ControlLeft: "crouch",
-  ControlRight: "crouch",
   KeyR: "reload",
   KeyE: "interact",
   KeyF: "melee",
@@ -109,12 +108,12 @@ function createInput(context) {
       },
       describeMode() {
         return f.mode === "touch"
-          ? "Touch controls active"
+          ? tr("input.touch")
           : f.mode === "drag"
-            ? "Mouse capture unavailable \u2014 move the mouse to look, rest it at a screen edge to keep turning \xB7 click fires \xB7 arrows or IJKL also turn"
+            ? tr("input.drag")
             : f.locked
-              ? "Mouse captured \u2014 Esc releases it"
-              : "Click the view to capture the mouse";
+              ? tr("input.locked")
+              : tr("input.unlocked");
       },
     };
   function p(P) {
@@ -151,24 +150,21 @@ function createInput(context) {
       M && (M.btn.ads.classList.remove("active"), ie(), (q = -1), (D = -1)));
   }
   (addEventListener("keydown", (P) => {
+    if (P.ctrlKey || P.metaKey || P.altKey) return;
     let V = KEY_BINDINGS[P.code];
     if (!V) return;
     let Y = P.target;
     (Y &&
       (Y.tagName === "INPUT" ||
         Y.tagName === "SELECT" ||
-        Y.tagName === "TEXTAREA")) ||
+        Y.tagName === "TEXTAREA" ||
+        Y.isContentEditable)) ||
       (Y &&
         Y.tagName === "BUTTON" &&
         (P.code === "Space" ||
           P.code === "Enter" ||
           P.code === "NumpadEnter")) ||
-      (r &&
-        (P.code === "Space" ||
-          P.code.startsWith("Arrow") ||
-          P.code === "ControlLeft" ||
-          P.code === "Tab") &&
-        P.preventDefault(),
+      (r && P.code !== "Escape" && P.preventDefault(),
       !P.repeat && d("key", V, !0));
   }),
     addEventListener("keyup", (P) => {
@@ -275,7 +271,7 @@ function createInput(context) {
     let P = document.createElement("div");
     ((P.className = "touch"),
       (P.innerHTML =
-        '<div class="t-stick"><i class="t-ring"></i><i class="t-nub"></i></div><button class="t-btn t-fire" data-a="fire" aria-label="Fire"><span>FIRE</span></button><button class="t-btn t-ads" data-a="ads" aria-label="Aim"><span>AIM</span></button><button class="t-btn t-reload" data-a="reload" aria-label="Reload"><span>RLD</span></button><button class="t-btn t-jump" data-a="jump" aria-label="Jump"><span>JUMP</span></button><button class="t-btn t-interact" data-a="interact" aria-label="Interact"><span>USE</span></button><button class="t-btn t-pause" data-a="pause" aria-label="Pause"><span>II</span></button>'),
+        `<div class="t-stick"><i class="t-ring"></i><i class="t-nub"></i></div><button class="t-btn t-fire" data-a="fire" data-i18n-aria-label="touch.fireLabel" aria-label="${tr("touch.fireLabel")}"><span data-i18n="touch.fire">${tr("touch.fire")}</span></button><button class="t-btn t-ads" data-a="ads" data-i18n-aria-label="touch.aimLabel" aria-label="${tr("touch.aimLabel")}"><span data-i18n="touch.aim">${tr("touch.aim")}</span></button><button class="t-btn t-reload" data-a="reload" data-i18n-aria-label="touch.reloadLabel" aria-label="${tr("touch.reloadLabel")}"><span data-i18n="touch.reload">${tr("touch.reload")}</span></button><button class="t-btn t-jump" data-a="jump" data-i18n-aria-label="touch.jumpLabel" aria-label="${tr("touch.jumpLabel")}"><span data-i18n="touch.jump">${tr("touch.jump")}</span></button><button class="t-btn t-interact" data-a="interact" data-i18n-aria-label="touch.interactLabel" aria-label="${tr("touch.interactLabel")}"><span data-i18n="touch.interact">${tr("touch.interact")}</span></button><button class="t-btn t-pause" data-a="pause" data-i18n-aria-label="touch.pause" aria-label="${tr("touch.pause")}"><span>II</span></button>`),
       t.appendChild(P));
     let V = (L) => P.querySelector(L),
       Y = {

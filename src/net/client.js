@@ -1,5 +1,6 @@
 // Browser WebSocket client: connection, retry, heartbeat and RTT.
 import { PROTOCOL_VERSION } from "../shared/protocol.js";
+import { t } from "../core/i18n.js";
 
 export function serverHostFrom(loc) {
   const host = (loc && loc.hostname) || "127.0.0.1";
@@ -68,20 +69,24 @@ export function createNetClient({ onMessage, onStatus } = {}) {
 
   function scheduleRetry() {
     if (closedByUser || fatal) {
-      status({ status: fatal ? "error" : "closed", message: "Connection closed." });
+      status({ status: fatal ? "error" : "closed", message: t("net.closed") });
       return;
     }
     if (attempt >= 3) {
       fatal = true;
       status({
         status: "error",
-        message: "Could not reach the LAN server. Check the address, Wi-Fi and firewall.",
+        message: t("net.unreachable"),
       });
       return;
     }
     const delay = [1000, 2000, 4000][attempt] || 4000;
     attempt++;
-    status({ status: "reconnecting", attempt, message: `Reconnecting (${attempt}/3)…` });
+    status({
+      status: "reconnecting",
+      attempt,
+      message: t("net.reconnecting", { n: attempt }),
+    });
     retryTimer = setTimeout(() => open(), delay);
   }
 
@@ -118,7 +123,10 @@ export function createNetClient({ onMessage, onStatus } = {}) {
       }
       if (msg.type === "error") {
         fatal = true;
-        status({ status: "error", message: msg.message || msg.code || "Connection error." });
+        status({
+          status: "error",
+          message: msg.message || msg.code || t("net.error"),
+        });
       }
       try {
         onMessage && onMessage(msg);

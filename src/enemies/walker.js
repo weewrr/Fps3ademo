@@ -55,6 +55,55 @@ var K_ = (i, e) => {
 
 var bl = (i, e, t) => (i < e ? e : i > t ? t : i);
 
+var DRONE_CLEARANCE = 0.62;
+
+function resolveDroneCollision(pos, physics, radius) {
+  let boxes = physics && physics.boxes;
+  if (!boxes || !boxes.length) return;
+  for (let pass = 0; pass < 3; pass++) {
+    let touched = !1;
+    for (let box of boxes) {
+      if (!box || box.bulletOnly || box.playerOnly) continue;
+      let cx = Math.max(box.min.x, Math.min(box.max.x, pos.x)),
+        cy = Math.max(box.min.y, Math.min(box.max.y, pos.y)),
+        cz = Math.max(box.min.z, Math.min(box.max.z, pos.z)),
+        dx = pos.x - cx,
+        dy = pos.y - cy,
+        dz = pos.z - cz,
+        d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 >= radius * radius) continue;
+      touched = !0;
+      if (d2 > 1e-10) {
+        let d = Math.sqrt(d2),
+          push = radius - d;
+        ((pos.x += (dx / d) * push),
+          (pos.y += (dy / d) * push),
+          (pos.z += (dz / d) * push));
+      } else {
+        let nx = pos.x - box.min.x,
+          px = box.max.x - pos.x,
+          ny = pos.y - box.min.y,
+          py = box.max.y - pos.y,
+          nz = pos.z - box.min.z,
+          pz = box.max.z - pos.z,
+          m = Math.min(nx, px, ny, py, nz, pz);
+        m === ny
+          ? (pos.y = box.min.y - radius)
+          : m === py
+            ? (pos.y = box.max.y + radius)
+            : m === nx
+              ? (pos.x = box.min.x - radius)
+              : m === px
+                ? (pos.x = box.max.x + radius)
+                : m === nz
+                  ? (pos.z = box.min.z - radius)
+                  : (pos.z = box.max.z + radius);
+      }
+    }
+    if (!touched) break;
+  }
+}
+
 function createWalker(i, e, t, n) {
   let s = i.G,
     o = i.rng,
@@ -438,7 +487,9 @@ function createWalker(i, e, t, n) {
         Z.dist < L &&
           d.pos.setComponent(P, d.pos.getComponent(P) - Y * (L - Z.dist)));
     }
-    if ((d.pos.addScaledVector(d.vel, y), !d.hoverFixed)) {
+    (d.pos.addScaledVector(d.vel, y),
+      resolveDroneCollision(d.pos, s.physics, DRONE_CLEARANCE));
+    if (!d.hoverFixed) {
       let P = s.physics.groundHeight(d.pos.x, d.pos.z, d.pos.y + 0.5) + 1.1;
       d.pos.y < P && ((d.pos.y = P), d.vel.y < 0 && (d.vel.y = 0));
     }

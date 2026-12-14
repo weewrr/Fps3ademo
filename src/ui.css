@@ -1730,3 +1730,18 @@ kbd {
     animation: none;
   }
 }
+
+/* Chinese localization: tighter tracking reads better for CJK labels. */
+html[lang="zh-CN"] .m-eyebrow,
+html[lang="zh-CN"] .m-legend > div,
+html[lang="zh-CN"] .m-k,
+html[lang="zh-CN"] .m-stats dt,
+html[lang="zh-CN"] .keys dt,
+html[lang="zh-CN"] .row label,
+html[lang="zh-CN"] .tab,
+html[lang="zh-CN"] .h-k,
+html[lang="zh-CN"] .mp-kicker,
+html[lang="zh-CN"] .mp-form label,
+html[lang="zh-CN"] .mp-table th {
+  letter-spacing: 0.06em;
+}

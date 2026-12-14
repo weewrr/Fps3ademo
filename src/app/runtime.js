@@ -4,6 +4,7 @@ import { chooseQuality } from "../core/quality.js";
 import { createEventBus } from "../core/events.js";
 import { createRandom } from "../core/random.js";
 import { FALLBACKS } from "../core/fallbacks.js";
+import { t } from "../core/i18n.js";
 import { createMesh } from "../core/geometry.js";
 import { createRenderer } from "../render/renderer.js";
 import { createMaterials } from "../render/materials/materials.js";
@@ -81,7 +82,7 @@ async function startGame() {
     g > 150 && console.log(`[boot] ${h} ${g.toFixed(0)}ms`);
   }
   if (
-    (await setBootProgress("Waking the renderer", 0.04),
+    (await setBootProgress(t("boot.renderer"), 0.04),
     await initializeSystem(
       "render",
       "render",
@@ -92,7 +93,7 @@ async function startGame() {
     (context.scene = context.render.scene),
     (context.camera = context.render.camera),
     (context.viewCamera = context.render.viewCamera),
-    await setBootProgress("Mixing paint, rust and rain", 0.12),
+    await setBootProgress(t("boot.materials"), 0.12),
     await initializeSystem("mats", "materials", () => createMaterials(context)),
     (context.physics = createPhysics(context)),
     (context.props = createProps(context)),
@@ -167,13 +168,13 @@ async function startGame() {
         }));
   } else {
     if (
-      (await setBootProgress("Stacking containers", 0.34),
+      (await setBootProgress(t("boot.level"), 0.34),
       await initializeSystem("level", "level", () => createLevel(context), !0),
-      await setBootProgress("Raising the cranes", 0.5),
+      await setBootProgress(t("boot.cranes"), 0.5),
       await initializeSystem("backdrop", "backdrop", () =>
         createBackdrop(context),
       ),
-      await setBootProgress("Flooding the apron", 0.58),
+      await setBootProgress(t("boot.ground"), 0.58),
       await initializeSystem("ground", "ground", () => createGround(context)),
       context.ground.stub)
     ) {
@@ -187,16 +188,16 @@ async function startGame() {
       context.scene.add(h);
     }
     (context.physics.build(),
-      await setBootProgress("Loading tracers and smoke", 0.66),
+      await setBootProgress(t("boot.fx"), 0.66),
       await initializeSystem("fx", "fx", () => createEffects(context)),
       await initializeSystem("audio", "audio", () =>
         params.noaudio ? FALLBACKS.audio() : createAudio(context),
       ),
       (context.player = createPlayer(context)),
       (context.combat = createCombat(context)),
-      await setBootProgress("Checking the rifle", 0.74),
+      await setBootProgress(t("boot.audio"), 0.74),
       await initializeSystem("weapon", "weapon", () => createWeapon(context)),
-      await setBootProgress("Waking the Harbormaster", 0.82),
+      await setBootProgress(t("boot.enemies"), 0.82),
       await initializeSystem("enemies", "enemies", () =>
         createEnemies(context),
       ),
@@ -204,7 +205,7 @@ async function startGame() {
       (context.game = createGameFlow(context)),
       (context.multiplayer = createMpFlow(context)));
   }
-  await setBootProgress("Waiting for first light", 0.92);
+  await setBootProgress(t("boot.light"), 0.92);
   try {
     await context.render.onLevelReady();
   } catch (h) {
@@ -237,7 +238,7 @@ async function startGame() {
     context.weapon.setVisible &&
     context.weapon.setVisible(!1),
     benchmark && enableBenchmark(context),
-    await setBootProgress("Ready", 1),
+    await setBootProgress(t("boot.ready"), 1),
     bootElement.classList.add("done"),
     setTimeout(() => {
       bootElement.hidden = !0;

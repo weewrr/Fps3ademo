@@ -25,6 +25,77 @@ export const DRONE_TUNING = {
   range: 18,
 };
 
+const DRONE_CLEARANCE = 0.9;
+const DRONE_MIN_Y = 2;
+const DRONE_MAX_Y = 24;
+const WORLD_MIN_X = -39;
+const WORLD_MAX_X = 39;
+const WORLD_MIN_Z = -29;
+const WORLD_MAX_Z = 29;
+
+function resolveColliders(pos, colliders, radius) {
+  if (!colliders || !colliders.length) return;
+  for (let pass = 0; pass < 3; pass++) {
+    let touched = false;
+    for (const box of colliders) {
+      if (!box || !box.min || !box.max) continue;
+      const cx = Math.max(box.min[0], Math.min(box.max[0], pos[0]));
+      const cy = Math.max(box.min[1], Math.min(box.max[1], pos[1]));
+      const cz = Math.max(box.min[2], Math.min(box.max[2], pos[2]));
+      const dx = pos[0] - cx;
+      const dy = pos[1] - cy;
+      const dz = pos[2] - cz;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 >= radius * radius) continue;
+      touched = true;
+      if (d2 > 1e-10) {
+        const d = Math.sqrt(d2);
+        const push = radius - d;
+        pos[0] += (dx / d) * push;
+        pos[1] += (dy / d) * push;
+        pos[2] += (dz / d) * push;
+      } else {
+        const nx = pos[0] - box.min[0];
+        const px = box.max[0] - pos[0];
+        const ny = pos[1] - box.min[1];
+        const py = box.max[1] - pos[1];
+        const nz = pos[2] - box.min[2];
+        const pz = box.max[2] - pos[2];
+        const m = Math.min(nx, px, ny, py, nz, pz);
+        if (m === ny) pos[1] = box.min[1] - radius;
+        else if (m === py) pos[1] = box.max[1] + radius;
+        else if (m === nx) pos[0] = box.min[0] - radius;
+        else if (m === px) pos[0] = box.max[0] + radius;
+        else if (m === nz) pos[2] = box.min[2] - radius;
+        else pos[2] = box.max[2] + radius;
+      }
+    }
+    if (!touched) break;
+  }
+}
+
+function clampToWorld(pos) {
+  pos[0] = Math.min(WORLD_MAX_X, Math.max(WORLD_MIN_X, pos[0]));
+  pos[1] = Math.min(DRONE_MAX_Y, Math.max(DRONE_MIN_Y, pos[1]));
+  pos[2] = Math.min(WORLD_MAX_Z, Math.max(WORLD_MIN_Z, pos[2]));
+}
+
+function moveDrone(pos, target, colliders) {
+  const dx = target[0] - pos[0];
+  const dy = target[1] - pos[1];
+  const dz = target[2] - pos[2];
+  const dist = Math.hypot(dx, dy, dz);
+  if (dist < 1e-6) return;
+  const steps = Math.max(1, Math.ceil(dist / 0.2));
+  for (let s = 0; s < steps; s++) {
+    pos[0] += dx / steps;
+    pos[1] += dy / steps;
+    pos[2] += dz / steps;
+    resolveColliders(pos, colliders, DRONE_CLEARANCE);
+    clampToWorld(pos);
+  }
+}
+
 export function createDroneDirector({ random = Math.random } = {}) {
   let drones = [];
   let nextId = 1;
@@ -68,7 +139,7 @@ export function createDroneDirector({ random = Math.random } = {}) {
     return [player.pos[0], player.pos[1] + HEAD_Y - 0.35, player.pos[2]];
   }
 
-  function update({ now, matchStartedAt, players = [], blocked = null }) {
+  function update({ now, matchStartedAt, players = [], blocked = null, colliders = [] }) {
     if (startedAt !== matchStartedAt) reset(matchStartedAt);
     const spawns = [];
     const shots = [];
@@ -81,9 +152,16 @@ export function createDroneDirector({ random = Math.random } = {}) {
       const target = chooseTarget(players, now, [0, 0, 0]);
       const base = target ? target.pos : [0, 0, 0];
       const angle = random() * Math.PI * 2;
+      const spawnPos = [
+        base[0] + Math.cos(angle) * 11,
+        base[1] + 6,
+        base[2] + Math.sin(angle) * 11,
+      ];
+      resolveColliders(spawnPos, colliders, DRONE_CLEARANCE);
+      clampToWorld(spawnPos);
       const drone = {
         id: nextId++,
-        pos: [base[0] + Math.cos(angle) * 11, base[1] + 6, base[2] + Math.sin(angle) * 11],
+        pos: spawnPos,
         yaw: 0,
         hp: DRONE_HP,
         mode: "telegraph",
@@ -119,10 +197,15 @@ export function createDroneDirector({ random = Math.random } = {}) {
         target.pos[1] + 6,
         target.pos[2] + Math.sin(angle) * 11,
       ];
+      resolveColliders(desired, colliders, DRONE_CLEARANCE);
+      clampToWorld(desired);
       const step = Math.min(1, (DRONE_TUNING.speed * 0.05) / Math.max(0.001, distance(drone.pos, desired)));
-      drone.pos[0] += (desired[0] - drone.pos[0]) * step;
-      drone.pos[1] += (desired[1] - drone.pos[1]) * step;
-      drone.pos[2] += (desired[2] - drone.pos[2]) * step;
+      const nextPos = [
+        drone.pos[0] + (desired[0] - drone.pos[0]) * step,
+        drone.pos[1] + (desired[1] - drone.pos[1]) * step,
+        drone.pos[2] + (desired[2] - drone.pos[2]) * step,
+      ];
+      moveDrone(drone.pos, nextPos, colliders);
       const dx = eye[0] - drone.pos[0];
       const dz = eye[2] - drone.pos[2];
       drone.yaw = Math.atan2(-dx, -dz);

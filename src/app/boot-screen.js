@@ -1,8 +1,12 @@
+import { t } from "../core/i18n.js";
+
 var bootElement = document.getElementById("boot");
 
 var bootMessage = document.getElementById("boot-msg");
 
 var bootProgress = document.getElementById("boot-fill");
+
+if (bootMessage) bootMessage.textContent = t("boot.raising");
 
 var yieldToBrowser = () => new Promise((i) => setTimeout(i, 0));
 

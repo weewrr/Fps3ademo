@@ -1,46 +1,48 @@
 // Multiplayer DOM: connect, lobby, in-match HUD, scoreboard and results.
 import { defaultServerHost } from "../net/client.js";
+import { t } from "../core/i18n.js";
 
-const TEMPLATE = `
+function template() {
+  return `
   <div class="mp-dim"></div>
 
   <section class="mp-screen mp-connect">
-    <div class="mp-kicker">Local area network · Free-for-all</div>
-    <h2>MULTIPLAYER</h2>
-    <p class="mp-sub">Same Wi-Fi. Up to 8 players. First to 25 kills or 10 minutes.</p>
+    <div class="mp-kicker">${t("mp.kicker")}</div>
+    <h2>${t("mp.title")}</h2>
+    <p class="mp-sub">${t("mp.sub")}</p>
     <form class="mp-form">
-      <label>Callsign<input class="mp-name" maxlength="16" autocomplete="nickname" spellcheck="false" /></label>
-      <label>Server<input class="mp-host" spellcheck="false" /></label>
+      <label>${t("mp.callsign")}<input class="mp-name" maxlength="16" autocomplete="nickname" spellcheck="false" /></label>
+      <label>${t("mp.server")}<input class="mp-host" spellcheck="false" /></label>
       <div class="mp-actions">
-        <button class="btn primary" type="submit">Join</button>
-        <button class="btn" type="button" data-act="back">Back</button>
+        <button class="btn primary" type="submit">${t("mp.join")}</button>
+        <button class="btn" type="button" data-act="back">${t("mp.back")}</button>
       </div>
       <p class="mp-status mp-connect-status"></p>
     </form>
   </section>
 
   <section class="mp-screen mp-lobby">
-    <div class="mp-kicker">Lobby · <span class="mp-lobby-count">0/8</span></div>
-    <h2>WAITING FOR DEPLOYMENT</h2>
+    <div class="mp-kicker">${t("mp.lobby")} · <span class="mp-lobby-count">0/8</span></div>
+    <h2>${t("mp.lobbyTitle")}</h2>
     <ul class="mp-slots"></ul>
     <div class="mp-actions">
-      <button class="btn primary" data-act="start">Start match</button>
-      <button class="btn" data-act="leave">Leave</button>
+      <button class="btn primary" data-act="start">${t("mp.startMatch")}</button>
+      <button class="btn" data-act="leave">${t("mp.leave")}</button>
     </div>
     <p class="mp-status mp-lobby-status"></p>
   </section>
 
   <section class="mp-screen mp-results">
-    <div class="mp-kicker">Debrief</div>
-    <h2>MATCH COMPLETE</h2>
+    <div class="mp-kicker">${t("mp.resultsKicker")}</div>
+    <h2>${t("mp.resultsTitle")}</h2>
     <p class="mp-result-reason"></p>
     <table class="mp-table mp-result-table">
-      <thead><tr><th>Player</th><th>K</th><th>D</th><th>Score</th></tr></thead>
+      <thead><tr><th>${t("mp.tablePlayer")}</th><th>${t("mp.tableKills")}</th><th>${t("mp.tableDeaths")}</th><th>${t("mp.tableScore")}</th></tr></thead>
       <tbody></tbody>
     </table>
     <div class="mp-actions">
-      <button class="btn primary" data-act="rematch">Rematch</button>
-      <button class="btn" data-act="leave">Leave</button>
+      <button class="btn primary" data-act="rematch">${t("mp.rematch")}</button>
+      <button class="btn" data-act="leave">${t("mp.leave")}</button>
     </div>
     <p class="mp-status mp-result-status"></p>
   </section>
@@ -48,39 +50,43 @@ const TEMPLATE = `
   <div class="mp-hud">
     <div class="mp-top">
       <span class="mp-timer">10:00</span>
-      <span class="mp-score">0 kills</span>
+      <span class="mp-score">${t("mp.scoreLine", { n: 25 })}</span>
       <span class="mp-ping">-- ms</span>
     </div>
     <div class="mp-killfeed"></div>
     <div class="mp-alert"></div>
-    <div class="mp-capture">Click to capture the mouse</div>
+    <div class="mp-capture">${t("mp.capture")}</div>
 
     <div class="mp-respawn">
-      <div class="mp-kicker">Signal lost</div>
-      <h3>DOWN</h3>
+      <div class="mp-kicker">${t("mp.respawnKicker")}</div>
+      <h3>${t("mp.down")}</h3>
       <p class="mp-killer"></p>
       <p class="mp-countdown"></p>
+      <div class="mp-actions">
+        <button class="btn" data-act="leave">${t("mp.leaveMatch")}</button>
+      </div>
     </div>
 
     <div class="mp-esc">
-      <div class="mp-kicker">Match in progress</div>
-      <h3>MOUSE RELEASED</h3>
-      <p>The match keeps running. Settings are available from the title screen.</p>
+      <div class="mp-kicker">${t("mp.escKicker")}</div>
+      <h3>${t("mp.escTitle")}</h3>
+      <p>${t("mp.escNote")}</p>
       <div class="mp-actions">
-        <button class="btn primary" data-act="resume">Resume</button>
-        <button class="btn" data-act="leave">Leave</button>
+        <button class="btn primary" data-act="resume">${t("mp.resume")}</button>
+        <button class="btn" data-act="leave">${t("mp.leave")}</button>
       </div>
     </div>
 
     <div class="mp-scoreboard">
-      <h3>SCOREBOARD</h3>
+      <h3>${t("mp.scoreboard")}</h3>
       <table class="mp-table mp-score-table">
-        <thead><tr><th>Player</th><th>K</th><th>D</th><th>Score</th><th>Status</th></tr></thead>
+        <thead><tr><th>${t("mp.tablePlayer")}</th><th>${t("mp.tableKills")}</th><th>${t("mp.tableDeaths")}</th><th>${t("mp.tableScore")}</th><th>${t("mp.tableStatus")}</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
   </div>
 `;
+}
 
 function fmtTime(ms) {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -92,7 +98,7 @@ export function createMpUi(callbacks = {}) {
   const root = document.createElement("div");
   root.className = "mp-root";
   root.dataset.screen = "none";
-  root.innerHTML = TEMPLATE;
+  root.innerHTML = template();
   host.appendChild(root);
 
   const $ = (selector) => root.querySelector(selector);
@@ -126,7 +132,7 @@ export function createMpUi(callbacks = {}) {
   } catch {
     hostInput.value = defaultServerHost();
   }
-  if (!nameInput.value) nameInput.placeholder = "Breacher";
+  if (!nameInput.value) nameInput.placeholder = t("mp.namePlaceholder");
 
   function savePrefs() {
     try {
@@ -145,6 +151,7 @@ export function createMpUi(callbacks = {}) {
     const button = event.target.closest("button");
     if (button && root.contains(button)) {
       const action = button.dataset.act;
+      if (action === "leave" && root.dataset.screen === "live") return;
       if (action && callbacks[action]) callbacks[action]();
       return;
     }
@@ -178,7 +185,9 @@ export function createMpUi(callbacks = {}) {
       const row = document.createElement("tr");
       if (player.id === selfId) row.className = "self";
       const values = [player.name, player.kills, player.deaths, player.score];
-      if (withStatus) values.push(player.alive ? "UP" : "DOWN");
+      if (withStatus) {
+        values.push(player.alive ? t("mp.statusUp") : t("mp.statusDown"));
+      }
       for (const value of values) {
         const cell = document.createElement("td");
         cell.textContent = String(value);
@@ -207,7 +216,7 @@ export function createMpUi(callbacks = {}) {
           li.textContent = player.name;
           if (player.id === hostId) {
             const badge = document.createElement("b");
-            badge.textContent = "HOST";
+            badge.textContent = t("mp.hostBadge");
             li.appendChild(badge);
           }
           if (player.id === selfId) li.classList.add("self");
@@ -219,44 +228,46 @@ export function createMpUi(callbacks = {}) {
       }
       const isHost = hostId === selfId;
       startButton.disabled = !isHost;
-      startButton.textContent = isHost ? "Start match" : "Waiting for host";
+      startButton.textContent = isHost
+        ? t("mp.startMatch")
+        : t("mp.startWaiting");
       lobbyStatus.textContent = isHost
         ? players.length < 2
-          ? "Start alone to test the drones, or wait for more players."
-          : "All set. Start when everyone is in."
-        : "The host starts the match.";
+          ? t("mp.lobbyStatusSolo")
+          : t("mp.lobbyStatusAll")
+        : t("mp.lobbyStatusGuest");
     },
     showMatch({ scoreLimit } = {}) {
       setScreen("live");
       root.classList.remove("sb-on");
       capture.classList.remove("on");
-      score.textContent = `0 kills · limit ${scoreLimit || 25}`;
+      score.textContent = t("mp.scoreLine", { n: scoreLimit || 25 });
     },
     showResults(players, selfId, isHost, reason) {
       setScreen("ended");
       fillTable(resultBody, players, selfId, false);
       resultReason.textContent =
-        reason === "time"
-          ? "Time expired. Final standings:"
-          : "Score limit reached. Final standings:";
+        reason === "time" ? t("mp.resultTime") : t("mp.resultScore");
       rematchButton.disabled = !isHost;
-      rematchButton.textContent = isHost ? "Rematch" : "Waiting for host";
+      rematchButton.textContent = isHost
+        ? t("mp.rematch")
+        : t("mp.startWaiting");
       resultStatus.textContent = isHost
-        ? "Start a new match when ready."
-        : "The host can start a rematch.";
+        ? t("mp.lobbyStatusHostStart")
+        : t("mp.lobbyStatusGuestRematch");
     },
     setTop({ remaining, kills, pingMs }) {
       const text = `${fmtTime(remaining)}|${kills}|${pingMs == null ? "--" : Math.round(pingMs)}`;
       if (text === lastTop) return;
       lastTop = text;
       timer.textContent = fmtTime(remaining);
-      score.textContent = `${kills} kills`;
+      score.textContent = t("mp.kills", { n: kills });
       ping.textContent = pingMs == null ? "-- ms" : `${Math.round(pingMs)} ms`;
     },
     addKill(killer, victim, weapon) {
       const row = document.createElement("div");
       const a = document.createElement("b");
-      a.textContent = killer || "DRONE";
+      a.textContent = killer || t("mp.killerDrone");
       const arrow = document.createElement("i");
       arrow.textContent = weapon === "drone" ? " ⟶ " : " ⚔ ";
       const b = document.createElement("span");
@@ -275,11 +286,15 @@ export function createMpUi(callbacks = {}) {
     },
     showRespawn(killerName) {
       setScreen("dead");
-      killerLine.textContent = killerName ? `Downed by ${killerName}` : "Downed by a drone";
-      countdown.textContent = "Respawning…";
+      killerLine.textContent = killerName
+        ? t("mp.downedBy", { name: killerName })
+        : t("mp.downedByDrone");
+      countdown.textContent = t("mp.respawning");
     },
     setRespawnCountdown(seconds) {
-      countdown.textContent = `Respawning in ${Math.max(0, seconds).toFixed(1)}s`;
+      countdown.textContent = t("mp.respawnIn", {
+        s: Math.max(0, seconds).toFixed(1),
+      });
     },
     showEsc(open) {
       setScreen(open ? "menu" : "live");

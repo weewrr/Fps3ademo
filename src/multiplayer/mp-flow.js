@@ -1,6 +1,7 @@
 // Multiplayer mode: system takeover, lobby, match state and message routing.
 import { Vector3 } from "../vendor/three-r180.js";
 import { FALLBACKS } from "../core/fallbacks.js";
+import { t } from "../core/i18n.js";
 import {
   buildSocketUrl,
   createNetClient,
@@ -21,6 +22,12 @@ function namesFrom(players) {
 export function createMpFlow(context) {
   let opened = false;
   let singleGame = null;
+  let singleCombat = null;
+  let singleEnemies = null;
+  let unsubLock = null;
+  let unloadHandler = null;
+  let hadLock = false;
+  let menuGuardUntil = 0;
   let ui = null;
   let net = null;
   let selfId = 0;
@@ -125,6 +132,8 @@ export function createMpFlow(context) {
     if (opened) return;
     opened = true;
     singleGame = context.game;
+    singleCombat = context.combat;
+    singleEnemies = context.enemies;
     flow.remote = createRemotePlayers(context);
     flow.drones = createDroneViews(context, {
       getPlayerPos: (id) => flow.remote.playerPos(id),
@@ -139,6 +148,12 @@ export function createMpFlow(context) {
     context.input.setGameplay(false);
     context.input.exitLock();
     hideSinglePlayer();
+    hadLock = false;
+    unsubLock = context.events.on("input:lock", onLock);
+    unloadHandler = () => {
+      if (net) net.close();
+    };
+    window.addEventListener("beforeunload", unloadHandler);
 
     ui = createMpUi({
       join(name, host) {
@@ -166,19 +181,15 @@ export function createMpFlow(context) {
 
     flow.state = "connect";
     ui.showConnect(
-      `Join the host's room. Default server: ${defaultServerHost()}`,
+      t("mp.joinHint", { host: defaultServerHost() }),
     );
-
-    window.addEventListener("beforeunload", () => {
-      if (net) net.close();
-    });
   }
 
   function startConnection(name, host) {
-    selfName = (name || "Breacher").slice(0, 16);
+    selfName = (name || t("mp.nameDefault")).slice(0, 16);
     if (net) net.close();
     flow.state = "connecting";
-    ui.showConnect("Connecting…");
+    ui.showConnect(t("mp.connecting"));
     net = createNetClient({
       onMessage: handleMessage,
       onStatus: handleStatus,
@@ -190,23 +201,20 @@ export function createMpFlow(context) {
     if (!ui) return;
     if (status.status === "open") {
       if (net) net.join(selfName);
-      ui.showConnect("Connected. Waiting for lobby…");
+      ui.showConnect(t("mp.connectedWaiting"));
     } else if (status.status === "connecting") {
       if (flow.state === "connect" || flow.state === "connecting") {
-        ui.showConnect("Connecting…");
+        ui.showConnect(t("mp.connecting"));
       }
     } else if (status.status === "reconnecting") {
       flow.state = "connecting";
-      ui.showConnect(status.message || "Connection lost. Reconnecting…", true);
+      ui.showConnect(status.message || t("mp.connectionLost"), true);
     } else if (status.status === "error") {
       flow.state = "connect";
-      ui.showConnect(
-        status.message || "Could not connect to the LAN server.",
-        true,
-      );
+      ui.showConnect(status.message || t("mp.couldNotConnect"), true);
     } else if (status.status === "closed" && flow.state !== "connect") {
       flow.state = "connect";
-      ui.showConnect("Connection closed.", true);
+      ui.showConnect(t("mp.connectionClosed"), true);
     }
   }
 
@@ -299,8 +307,10 @@ export function createMpFlow(context) {
         break;
       }
       case MSG.DEATH: {
-        const killer = msg.killerId ? names.get(msg.killerId) || "PLAYER" : "DRONE";
-        const victim = names.get(msg.victimId) || "PLAYER";
+        const killer = msg.killerId
+          ? names.get(msg.killerId) || t("mp.playerFallback")
+          : t("mp.killerDrone");
+        const victim = names.get(msg.victimId) || t("mp.playerFallback");
         ui.addKill(killer, victim, msg.killerId ? "rifle" : "drone");
         if (flow.remote) flow.remote.onDeath(msg);
         if (msg.victimId === selfId) {
@@ -339,7 +349,7 @@ export function createMpFlow(context) {
         break;
       }
       case MSG.DRONE_SPAWN: {
-        ui.alert("HOSTILE DRONE INBOUND", 3);
+        ui.alert(t("mp.droneAlert"), 3);
         context.events.emit("mp:drone_alert");
         if (flow.drones) flow.drones.onSpawn(msg);
         break;
@@ -391,7 +401,8 @@ export function createMpFlow(context) {
         break;
       }
       case MSG.ERROR: {
-        const message = msg.message || msg.code || "Server rejected the action.";
+        const message =
+          msg.message || msg.code || t("mp.connectionError");
         if (flow.state === "connect" || flow.state === "connecting" || flow.state === "lobby") {
           flow.state = "connect";
           ui.showConnect(message, true);
@@ -415,6 +426,21 @@ export function createMpFlow(context) {
     net.send(MSG.FIRE, { origin, dir, renderTime });
   }
 
+  function onLock(info) {
+    if (!info) return;
+    if (info.locked) {
+      hadLock = true;
+      return;
+    }
+    if (flow.state === "live" && hadLock) {
+      hadLock = false;
+      menuGuardUntil = performance.now() + 250;
+      openMenu();
+    } else {
+      hadLock = false;
+    }
+  }
+
   function openMenu() {
     if (flow.state !== "live") return;
     flow.state = "menu";
@@ -436,18 +462,68 @@ export function createMpFlow(context) {
 
   function leaveMatch() {
     if (net) {
-      net.send(MSG.LEAVE);
+      try {
+        net.send(MSG.LEAVE);
+      } catch {}
       net.close();
+      net = null;
     }
     exit();
   }
 
   function exit() {
-    if (net) net.close();
-    if (ui) ui.destroy();
-    if (flow.remote) flow.remote.clear();
-    if (flow.drones) flow.drones.clear();
-    location.reload();
+    if (net) {
+      net.close();
+      net = null;
+    }
+    if (ui) {
+      ui.destroy();
+      ui = null;
+    }
+    if (flow.remote) {
+      flow.remote.clear();
+      flow.remote = null;
+    }
+    if (flow.drones) {
+      flow.drones.clear();
+      flow.drones = null;
+    }
+    if (unsubLock) {
+      unsubLock();
+      unsubLock = null;
+    }
+    if (unloadHandler) {
+      window.removeEventListener("beforeunload", unloadHandler);
+      unloadHandler = null;
+    }
+    opened = false;
+    flow.state = "idle";
+    hadLock = false;
+    latestSnapshot = null;
+    lobbyPlayers = [];
+    selfKills = 0;
+    selfId = 0;
+    hostId = 0;
+    names = new Map();
+    context.game = singleGame || context.game;
+    context.combat = singleCombat || context.combat;
+    context.enemies = singleEnemies || context.enemies;
+    context.multiplayer = flow;
+    context.player.networkMode = false;
+    context.player.enabled = false;
+    context.input.setGameplay(false);
+    context.input.exitLock();
+    context.player.reset(context.level && context.level.playerStart);
+    if (context.hud && context.hud.show) context.hud.show(false);
+    if (context.weapon && context.weapon.setVisible) {
+      context.weapon.setVisible(false);
+    }
+    if (context.audio && context.audio.setPaused) {
+      context.audio.setPaused(false);
+    }
+    const objective = document.querySelector(".h-obj");
+    if (objective) objective.style.display = "";
+    if (singleGame && singleGame.menus) singleGame.menus.show("title");
   }
 
   function update(dt) {
@@ -506,7 +582,12 @@ export function createMpFlow(context) {
       }
     } else if (flow.state === "menu") {
       ui.setCapture(false);
-      if (context.input.pressed("pause")) resumeFromMenu();
+      if (
+        context.input.pressed("pause") &&
+        performance.now() >= menuGuardUntil
+      ) {
+        resumeFromMenu();
+      }
     }
 
     return flow.state === "live" || flow.state === "dead";

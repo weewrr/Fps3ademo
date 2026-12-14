@@ -334,7 +334,8 @@
   font-family: var(--mono, "SFMono-Regular", Consolas, monospace);
 }
 
-.mp-esc .mp-actions {
+.mp-esc .mp-actions,
+.mp-respawn .mp-actions {
   justify-content: center;
 }
 
